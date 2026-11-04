@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 public final class KosXdsMetadataBuilder {
     private static final String OWN_DOCUMENT_SET_ID_TYPE_CODE = "urn:elga:iti:xds:2014:ownDocument_setId";
     private static final String ACCESSION_NUMBER_TYPE_CODE = "urn:ihe:iti:xds:2013:accession";
+    private static final int MAX_TITLE_LENGTH = 256;
     private static final String CODED_LANGUAGE = "de-AT";
     private static final String CONFIDENTIALITY_CODE = "N";
     private static final String CONFIDENTIALITY_CODE_SCHEME = "2.16.840.1.113883.5.25";
@@ -57,7 +58,7 @@ public final class KosXdsMetadataBuilder {
         metadata.setMimeType("application/dicom");
         ZonedDateTime studyDateTimeUtc = kos.study().dateTime().atZone(LOCAL_ZONE).withZoneSameInstant(ZoneOffset.UTC);
         metadata.setCreationTime(studyDateTimeUtc);
-        metadata.setTitle(appcCodes.stream().map(Code::getDisplayName).collect(Collectors.joining("; ")));
+        metadata.setTitle(truncateTitle(appcCodes.stream().map(Code::getDisplayName).collect(Collectors.joining("; "))));
         metadata.setUniqueId(kos.kosSopInstanceUid());
         metadata.getDocumentEntry().setHomeCommunityId(homeCommunityId);
         appcCodes.forEach(appc -> metadata.getDocumentEntry().getEventCodeList()
@@ -94,6 +95,13 @@ public final class KosXdsMetadataBuilder {
                 new Identificator(organizationOid, kos.study().accessionNumber()), ACCESSION_NUMBER_TYPE_CODE, null));
 
         return metadata;
+    }
+
+    private static String truncateTitle(String title) {
+        if (title == null || title.length() <= MAX_TITLE_LENGTH) {
+            return title;
+        }
+        return title.substring(0, MAX_TITLE_LENGTH).stripTrailing();
     }
 
     private static ExtendedReferenceId referenceId(Identificator id, String identifierTypeCode, String homeCommunityId) {
